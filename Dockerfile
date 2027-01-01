@@ -13,7 +13,7 @@ COPY pyproject.toml uv.lock ./
 RUN CMAKE_BUILD_PARALLEL_LEVEL=4 \
     CMAKE_ARGS="-DGGML_NATIVE=OFF" \
     UV_HTTP_TIMEOUT=300 \
-    uv sync --frozen --extra inference --extra gpu --no-dev --no-cache
+    uv sync --frozen --extra inference --no-dev --no-cache
 
 FROM base
 LABEL org.opencontainers.image.source=https://github.com/piiq/voxtream-server
