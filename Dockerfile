@@ -2,7 +2,7 @@ FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 FROM python:3.12-slim-trixie AS base
 # Triton needs a C compiler at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates espeak-ng ffmpeg gcc libc6-dev libgomp1 libsndfile1 \
+    ca-certificates espeak-ng gcc libc6-dev libgomp1 libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 

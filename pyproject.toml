@@ -8,6 +8,7 @@ dependencies = [
     "fastapi==0.163.2",
     "numpy==2.2.6",
     "pydantic==2.10.6",
+    "soundfile==0.13.1",
     "uvicorn==0.58.0",
     "websockets==12.0",
 ]

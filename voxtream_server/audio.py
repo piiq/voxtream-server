@@ -1,10 +1,10 @@
 """VoXtream uses float32. The HTTP speech API uses signed 16-bit PCM."""
 
 import io
-import subprocess
 import wave
 
 import numpy as np
+import soundfile as sf
 
 from .engine import SAMPLE_RATE
 
@@ -13,6 +13,11 @@ MEDIA_TYPES = {
     "wav": "audio/wav",
     "mp3": "audio/mpeg",
     "opus": "audio/ogg",
+}
+
+CODECS = {
+    "mp3": ("MP3", "MPEG_LAYER_III"),
+    "opus": ("OGG", "OPUS"),
 }
 
 
@@ -33,18 +38,9 @@ def wav(data: bytes) -> bytes:
 
 
 def compress(data: bytes, fmt: str) -> bytes:
-    """Encode a complete PCM recording as MP3 or Ogg Opus with FFmpeg."""
-    codec = {"mp3": "libmp3lame", "opus": "libopus"}[fmt]
-    command = [
-        "ffmpeg",
-        "-v",
-        "error",
-        "-i",
-        "pipe:0",
-        "-c:a",
-        codec,
-        "-f",
-        fmt,
-        "pipe:1",
-    ]
-    return subprocess.check_output(command, input=wav(data))
+    """Encode mono PCM16 as MP3 or Ogg Opus in memory."""
+    container, subtype = CODECS[fmt]
+    output = io.BytesIO()
+    samples = np.frombuffer(data, dtype="<i2")
+    sf.write(output, samples, SAMPLE_RATE, format=container, subtype=subtype)
+    return output.getvalue()

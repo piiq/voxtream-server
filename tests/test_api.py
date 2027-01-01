@@ -1,11 +1,11 @@
 import io
-import subprocess
 import time
 import wave
 from contextlib import ExitStack
 
 import numpy as np
 import pytest
+import soundfile as sf
 from fastapi.testclient import TestClient
 
 from voxtream_server.app import app
@@ -89,22 +89,27 @@ def test_wav(client):
         )
 
 
-@pytest.mark.parametrize("fmt, mime", [("opus", "audio/ogg"), ("mp3", "audio/mpeg")])
-def test_compressed_audio(client, fmt, mime):
+@pytest.mark.parametrize(
+    "fmt, mime, container, codec",
+    [
+        ("opus", "audio/ogg", "OGG", "OPUS"),
+        ("mp3", "audio/mpeg", "MP3", "MPEG_LAYER_III"),
+    ],
+)
+def test_compressed_audio(client, fmt, mime, container, codec):
     response = client.post(
         "/v1/audio/speech", json={"input": "Hello!", "response_format": fmt}
     )
     assert response.status_code == 200
     assert response.headers["content-type"] == mime
-    if fmt == "opus":
-        assert response.content.startswith(b"OggS") and b"OpusHead" in response.content
-    else:
-        assert response.content.startswith(b"ID3")
-    pcm = subprocess.check_output(
-        ["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "s16le", "pipe:1"],
-        input=response.content,
-    )
-    assert any(pcm)
+    with sf.SoundFile(io.BytesIO(response.content)) as recording:
+        assert recording.format == container
+        assert recording.subtype == codec
+        assert recording.samplerate == 24000
+        assert recording.channels == 1
+        samples = recording.read()
+        assert len(samples) == 1920
+        assert np.any(samples)
 
 
 @pytest.mark.parametrize(
