@@ -4,23 +4,17 @@ version = "0.1.0"
 license = "MIT"
 description = "Streaming VoXtream3 speech synthesis for WebSocket and OpenAI clients"
 requires-python = ">=3.12,<3.13"
-dependencies = [
-    "fastapi==0.163.2",
-    "numpy==2.2.6",
-    "pydantic==2.10.6",
-    "uvicorn==0.58.0",
-    "websockets==12.0",
-]
+dependencies = ["fastapi", "numpy", "pydantic", "soundfile", "uvicorn", "websockets"]
 
 [project.optional-dependencies]
-gpu = [
-    "triton==3.4.0; sys_platform == 'linux'",
-    "torch==2.8.0; sys_platform == 'linux'",
-    "torchaudio==2.8.0; sys_platform == 'linux'",
-    "nvidia-cuda-nvcc-cu12==12.9.86; sys_platform == 'linux'",
-]
 inference = [
-    "voxtream>=0.3.3 ; sys_platform == 'linux'",
+    "voxtream>=0.3.3; sys_platform == 'linux'",
+    # Select matching CUDA wheels for both Linux architectures.
+    "torch; sys_platform == 'linux'",
+    "torchaudio; sys_platform == 'linux'",
+    "triton; sys_platform == 'linux'",
+    # Triton's bundled ptxas predates sm_121.
+    "nvidia-cuda-nvcc-cu12>=12.9; sys_platform == 'linux'",
 ]
 
 [dependency-groups]
@@ -33,9 +27,9 @@ environments = [
 ]
 
 [tool.uv.sources]
+torch = { index = "cu129" }
+torchaudio = { index = "cu129" }
 triton = { index = "cu129" }
-torch = [{ index = "cu129", marker = "sys_platform == 'linux'" }]
-torchaudio = [{ index = "cu129", marker = "sys_platform == 'linux'" }]
 
 [[tool.uv.index]]
 name = "cu129"

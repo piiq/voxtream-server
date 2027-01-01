@@ -2,7 +2,7 @@ FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 FROM python:3.12-slim-trixie AS base
 # Triton needs a C compiler at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates espeak-ng ffmpeg gcc libc6-dev libgomp1 libsndfile1 \
+    ca-certificates espeak-ng gcc libc6-dev libgomp1 libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
@@ -10,10 +10,10 @@ FROM base AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git
 COPY pyproject.toml uv.lock ./
-RUN CMAKE_BUILD_PARALLEL_LEVEL=2 \
+RUN CMAKE_BUILD_PARALLEL_LEVEL=4 \
     CMAKE_ARGS="-DGGML_NATIVE=OFF" \
     UV_HTTP_TIMEOUT=300 \
-    uv sync --frozen --extra inference --extra gpu --no-dev --no-cache
+    uv sync --frozen --extra inference --no-dev --no-cache
 
 FROM base
 LABEL org.opencontainers.image.source=https://github.com/piiq/voxtream-server
