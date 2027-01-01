@@ -21,7 +21,7 @@ class InvalidInput(ValueError):
     """A request error that can be reported to the client."""
 
 
-def load_model() -> tuple[Generate, list[str]]:
+def load_model() -> tuple[Generate, list[str], dict[str, str]]:
     """Load the model once and cache prompt encodings by reference WAV path."""
     from voxtream.generator import SpeechGenerator, SpeechGeneratorConfig  # ty: ignore[import-not-found]
     from voxtream.resources import find_file  # ty: ignore[import-not-found]
@@ -36,6 +36,8 @@ def load_model() -> tuple[Generate, list[str]]:
 
     model = SpeechGenerator(settings, config("speaking_rate"))
     detector = LanguageDetector(model.languages)
+    detector.load()
+    texts = json.loads(Path(find_file("assets/default_texts.json")).read_text())
     encode = lru_cache(maxsize=16)(model.encode_prompt)
 
     def generate(voice: Path, text: Text, language: str) -> Generator[np.ndarray]:
@@ -60,7 +62,7 @@ def load_model() -> tuple[Generate, list[str]]:
         ):
             yield np.asarray(frame, dtype="<f4").reshape(-1)
 
-    return generate, model.languages
+    return generate, model.languages, texts["languages"]
 
 
 class Busy(Exception):
@@ -76,10 +78,12 @@ class Engine:
         default: str,
         generate: Generate,
         languages: list[str],
+        warmup_texts: dict[str, str],
     ):
         self.voices = voices
         self.default = default
         self.languages = languages
+        self.warmup_texts = warmup_texts
         self.generate = generate
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.lock = asyncio.Lock()
@@ -107,11 +111,20 @@ class Engine:
             raise InvalidInput("Unknown language. See /v1/languages.")
 
     async def warmup(self):
-        """Check the default voice before serving traffic. Exclude warmup from metrics."""
-        frames = self.stream(self.default, "Good morning.", "auto")
-        peaks = [np.max(np.abs(frame)) async for frame in frames]
-        if not np.isfinite(peaks).all() or max(peaks) < 0.001:
-            raise RuntimeError("Warmup produced no usable speech")
+        """Warm the default voice and each configured language before serving requests."""
+        for code in os.getenv("TTS_WARMUP_LANGUAGES", "en").split(","):
+            language = code.strip()
+            if language not in self.languages:
+                raise ValueError(
+                    f"Unknown language in TTS_WARMUP_LANGUAGES: {language!r}"
+                )
+            text = self.warmup_texts.get(language)
+            if not text:
+                raise ValueError(f"No warmup text for {language!r}")
+            frames = self.stream(self.default, text, language)
+            peaks = [np.max(np.abs(frame)) async for frame in frames]
+            if not np.isfinite(peaks).all() or max(peaks) < 0.001:
+                raise RuntimeError(f"Warmup produced no usable speech for {language}")
         self.completed = 0
         self.first_audio_ms = None
 

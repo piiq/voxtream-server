@@ -30,9 +30,14 @@ def client(monkeypatch, tmp_path, calls):
     (tmp_path / "test.wav").touch()
     monkeypatch.setenv("TTS_VOICES_DIR", str(tmp_path))
     monkeypatch.setenv("TTS_DEFAULT_VOICE", "test")
+    monkeypatch.setenv("TTS_WARMUP_LANGUAGES", "ru,en")
     monkeypatch.setattr(
         "voxtream_server.engine.load_model",
-        lambda: (generate, ["en", "ru", "fr", "cmn"]),
+        lambda: (
+            generate,
+            ["en", "ru", "fr", "cmn"],
+            {"en": "Good morning.", "ru": "Доброе утро."},
+        ),
     )
     with TestClient(app) as session:
         calls.clear()

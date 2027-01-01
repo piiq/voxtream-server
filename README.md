@@ -18,6 +18,8 @@ docker run -d --restart unless-stopped \
 
 Add `--gpus all` after `docker run` to use an NVIDIA GPU.
 
+Set `TTS_WARMUP_LANGUAGES=ru,en` to warm up Russian and English with the default voice before the server accepts requests. The default is `en`.
+
 ## API endpoints
 
 - `POST /v1/audio/speech` generates `mp3` (default), `wav`, `opus` or streaming `pcm` (24 kHz mono PCM16).
