@@ -22,6 +22,7 @@ COPY LICENSE ./
 COPY voxtream_server/ voxtream_server/
 ENV PATH="/app/.venv/bin:$PATH" \
     TRITON_PTXAS_PATH=/app/.venv/lib/python3.12/site-packages/nvidia/cuda_nvcc/bin/ptxas \
+    USER=voxtream \
     HOME=/data \
     XDG_CACHE_HOME=/data \
     NLTK_DATA=/data/nltk_data \
@@ -33,6 +34,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 RUN mkdir -p /data/nltk_data && chown -R 10001:10001 /data
 USER 10001:10001
+RUN python -c "from voxtream.generator import SpeechGenerator"
 EXPOSE 8792
 HEALTHCHECK --start-period=10m --interval=30s --timeout=5s \
     CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8792/healthz', timeout=3)"
