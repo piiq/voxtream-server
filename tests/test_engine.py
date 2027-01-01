@@ -47,7 +47,7 @@ async def test_queue_and_cancellation():
     "setting, expected",
     [
         (None, [("Hello", "en")]),
-        ("ru, en", [("Привет", "ru"), ("Hello", "en")]),
+        ("fr, en", [("Bonjour", "fr"), ("Hello", "en")]),
     ],
 )
 async def test_warmup_languages(monkeypatch, setting, expected):
@@ -65,8 +65,8 @@ async def test_warmup_languages(monkeypatch, setting, expected):
         {"test": Path("test.wav")},
         "test",
         generate,
-        ["en", "ru"],
-        {"en": "Hello", "ru": "Привет"},
+        ["en", "fr"],
+        {"en": "Hello", "fr": "Bonjour"},
     )
     with engine.worker:
         await engine.warmup()
@@ -76,7 +76,7 @@ async def test_warmup_languages(monkeypatch, setting, expected):
 
 
 @pytest.mark.parametrize(
-    "setting, error", [("xx", "Unknown language"), ("ru", "No warmup text")]
+    "setting, error", [("xx", "Unknown language"), ("fr", "No warmup text")]
 )
 async def test_invalid_warmup_language(monkeypatch, setting, error):
     def generate(voice, text, language):
@@ -84,7 +84,7 @@ async def test_invalid_warmup_language(monkeypatch, setting, error):
 
     monkeypatch.setenv("TTS_WARMUP_LANGUAGES", setting)
     engine = Engine(
-        {"test": Path("test.wav")}, "test", generate, ["en", "ru"], {"en": "Hello"}
+        {"test": Path("test.wav")}, "test", generate, ["en", "fr"], {"en": "Hello"}
     )
     with engine.worker, pytest.raises(ValueError, match=error):
         await engine.warmup()
