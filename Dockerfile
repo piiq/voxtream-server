@@ -10,7 +10,7 @@ FROM base AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git
 COPY pyproject.toml uv.lock ./
-RUN CMAKE_BUILD_PARALLEL_LEVEL=2 \
+RUN CMAKE_BUILD_PARALLEL_LEVEL=4 \
     CMAKE_ARGS="-DGGML_NATIVE=OFF" \
     UV_HTTP_TIMEOUT=300 \
     uv sync --frozen --extra inference --extra gpu --no-dev --no-cache
